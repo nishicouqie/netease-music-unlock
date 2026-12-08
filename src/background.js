@@ -319,16 +319,19 @@ async function openAudioFolder() {
       limit: 500,
       orderBy: ['-startTime'],
     });
+    // 关键：必须 exists 为真。文件被删掉后 show(id) 会静默失败，
+    // 表现为「点了没反应」。
     const hit = (items || []).find((d) => {
+      if (d.exists === false) return false;
       const f = String(d.filename || '').replace(/\\/g, '/');
       return f.indexOf(want) >= 0;
     });
     if (hit) {
-      chrome.downloads.show(hit.id);      // 打开所在文件夹并选中这个文件
+      chrome.downloads.show(hit.id);
       return { ok: true, via: 'file', file: hit.filename };
     }
   } catch (e) {
-    // 记录读不到就退回根目录
+    // 读不到记录就走下面的兜底
   }
 
   chrome.downloads.showDefaultFolder();

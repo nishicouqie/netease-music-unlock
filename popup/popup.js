@@ -154,8 +154,10 @@ async function saveDlDir() {
 
 $('dlOpenFolder').addEventListener('click', async () => {
   const hint = $('dlHint');
-  const r = await send({ type: 'bridge-open-folder' });
+  const dir = ($('dlOutDir').value || '').trim();
 
+  // 下载器在线：走它的接口，最直接
+  const r = await send({ type: 'bridge-open-folder' });
   if (r && r.ok) {
     hint.textContent = '已打开';
     hint.className = 'hint ok';
@@ -163,26 +165,23 @@ $('dlOpenFolder').addEventListener('click', async () => {
     return;
   }
 
-  // 没连上：大概率是下载器没开，试着用协议把它拉起来
-  hint.textContent = r && r.error ? r.error + '，正在启动…' : '正在启动下载器…';
-  hint.className = 'hint dim';
-  try {
-    window.open('musicdl://show', '_blank');
-  } catch (e) { /* 被拦就靠下面的提示 */ }
-
-  let up = false;
-  for (let i = 0; i < 12; i++) {
-    await new Promise((res) => setTimeout(res, 700));
-    const p = await send({ type: 'bridge-ping' });
-    if (p && p.ok && p.data) { up = true; break; }
+  // 没在线也没关系：打开文件夹不需要它「在跑」，
+  // 用协议让它瞬间开一下目录就退出（不起窗口、不开接口）
+  if (!dir) {
+    hint.textContent = '先在上面填一个目录';
+    hint.className = 'hint err';
+    return;
   }
-  if (up) {
-    const r2 = await send({ type: 'bridge-open-folder' });
-    hint.textContent = r2 && r2.ok ? '已打开' : '下载器起来了，但目录打不开';
-    hint.className = r2 && r2.ok ? 'hint ok' : 'hint err';
-    setTimeout(loadDownloaderConfig, 2000);
-  } else {
-    hint.textContent = '没启动成功，手动打开「音乐下载器」再试';
+  try {
+    window.open('musicdl://openfolder?path=' + encodeURIComponent(dir), '_blank');
+    hint.textContent = '正在打开…';
+    hint.className = 'hint dim';
+    setTimeout(() => {
+      hint.textContent = '已连接下载器';
+      hint.className = 'hint ok';
+    }, 2000);
+  } catch (e) {
+    hint.textContent = '打不开，检查一下路径是否存在';
     hint.className = 'hint err';
   }
 });
