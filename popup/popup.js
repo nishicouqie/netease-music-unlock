@@ -225,8 +225,21 @@ function bindRepo(id, url) {
 bindRepo('ghExt', REPOS.ext);
 bindRepo('ghDl', REPOS.dl);
 
-$('openFolder').addEventListener('click', () => {
-  chrome.downloads.showDefaultFolder();
+$('openFolder').addEventListener('click', async () => {
+  const hint = $('dirHint');
+  const old = hint.textContent;
+  const r = await send({ type: 'open-audio-folder' });
+  if (r && r.ok && r.data) {
+    if (r.data.via === 'root') {
+      hint.textContent = '还没有下载记录，先打开下载根目录';
+      hint.className = 'hint dim';
+      setTimeout(() => { hint.textContent = old; hint.className = 'hint'; }, 4000);
+    }
+  } else {
+    hint.textContent = '打开失败：' + ((r && r.error) || '未知原因');
+    hint.className = 'hint err';
+    setTimeout(() => { hint.textContent = old; hint.className = 'hint'; }, 3500);
+  }
 });
 
 // ---------------------------------------------------------------- 启动

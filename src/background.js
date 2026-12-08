@@ -284,11 +284,45 @@ async function bridgeSetConfig(patch) {
   return j;
 }
 
+/** 打开下载器自己的输出目录 */
 async function bridgeOpenFolder() {
   const res = await fetch(`${BRIDGE}/open-folder`, { method: 'POST', cache: 'no-store' });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error || `下载器返回 ${res.status}`);
   return j;
+}
+
+/**
+ * 打开音频下载所在的文件夹。
+ *
+ * 注意：chrome.downloads.showDefaultFolder() 只能打开浏览器的下载**根目录**，
+ * 没有「打开指定子目录」的接口。所以先从下载记录里找一个落在该子目录下的文件，
+ * 用 show(id) 定位过去；找不到才退回根目录。
+ */
+async function openAudioFolder() {
+  const cfg = await getSettings();
+  const dir = safeDir(cfg.subdir);
+  const want = '/' + dir.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '') + '/';
+
+  try {
+    const items = await chrome.downloads.search({
+      limit: 500,
+      orderBy: ['-startTime'],
+    });
+    const hit = (items || []).find((d) => {
+      const f = String(d.filename || '').replace(/\\/g, '/');
+      return f.indexOf(want) >= 0;
+    });
+    if (hit) {
+      chrome.downloads.show(hit.id);      // 打开所在文件夹并选中这个文件
+      return { ok: true, via: 'file', file: hit.filename };
+    }
+  } catch (e) {
+    // 记录读不到就退回根目录
+  }
+
+  chrome.downloads.showDefaultFolder();
+  return { ok: true, via: 'root', dir };
 }
 
 // ---------------------------------------------------------------- 元数据
@@ -488,6 +522,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case 'bridge-open-folder': {
           try {
             sendResponse({ ok: true, data: await bridgeOpenFolder() });
+          } catch (e) {
+            sendResponse({ ok: false, error: String((e && e.message) || e) });
+          }
+          break;
+        }
+        case 'open-audio-folder': {
+          try {
+            sendResponse({ ok: true, data: await openAudioFolder() });
           } catch (e) {
             sendResponse({ ok: false, error: String((e && e.message) || e) });
           }
