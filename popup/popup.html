@@ -136,13 +136,23 @@
 
     <h3>怎么让完整下载可用</h3>
     <ol class="help-steps">
-      <li>去 <a href="https://github.com/nishicouqie/music-downloader" target="_blank"
-             rel="noopener">music-downloader</a> 下载桌面版（Windows）</li>
-      <li>运行 <code>音乐下载器.exe</code>。它启动时会开一个<b>只监听本机</b>的小接口
-          （<code>127.0.0.1:8765</code>），不接受外部访问</li>
-      <li>回到网易云页面，点歌曲旁边的 <b>✦ 完整</b> 按钮即可</li>
+      <li>装一次桌面版：<a href="https://github.com/nishicouqie/music-downloader"
+          target="_blank" rel="noopener">music-downloader</a>（Windows）</li>
+      <li>之后<b>不用管它</b>——点 ✦ 完整时，扩展会通过 <code>musicdl://</code> 协议
+          自动把下载器拉起来（<b>窗口隐藏，不打扰你</b>）</li>
+      <li>下载进度会显示在页面<b>右下角的卡片</b>里</li>
     </ol>
-    <p class="help-note">下载器没开时点完整下载，会提示你先启动它——不会静默失败。</p>
+    <p class="help-note">首次自动启动时，Edge 会问一次「是否打开 音乐下载器」，
+      勾选「始终允许」以后就不会再问了。<br>
+      想看下载器界面：再双击一次 <code>音乐下载器.exe</code>，会把窗口唤出来。</p>
+
+    <h3>下载器没响应怎么办</h3>
+    <p>页面右下角卡片变红时，上面会写具体原因。常见两种：</p>
+    <ul class="help-steps">
+      <li><b>没能连上桌面版下载器</b> —— 可能没装，或首次启动时点了「取消」。
+          手动双击一次 <code>音乐下载器.exe</code> 即可</li>
+      <li><b>和下载器失去联系</b> —— 下载器被关掉了。重新点一次按钮会自动再拉起</li>
+    </ul>
 
     <h3>按钮含义</h3>
     <table class="help-tbl">

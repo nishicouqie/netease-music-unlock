@@ -253,6 +253,17 @@ async function bridgeDownload(payload) {
   return res.json();
 }
 
+/** 查任务进度：优先按 jobId，拿不到就按歌曲 ID */
+async function bridgeJob(opts) {
+  const q = opts.jobId
+    ? `?id=${encodeURIComponent(opts.jobId)}`
+    : `?sid=${encodeURIComponent(opts.songId)}`;
+  const res = await fetch(`${BRIDGE}/job${q}`, { cache: 'no-store' });
+  if (res.status === 404) return { ok: true, job: null };
+  if (!res.ok) throw new Error(`下载器返回 ${res.status}`);
+  return res.json();
+}
+
 // ---------------------------------------------------------------- 元数据
 /**
  * 按歌曲 ID 拿权威的歌名/歌手。
@@ -421,6 +432,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
         case 'bridge-ping': {
           sendResponse({ ok: true, data: await bridgePing() });
+          break;
+        }
+        case 'bridge-job': {
+          try {
+            sendResponse({ ok: true, data: await bridgeJob(msg) });
+          } catch (e) {
+            sendResponse({ ok: false, error: String((e && e.message) || e) });
+          }
           break;
         }
         case 'bridge-download': {

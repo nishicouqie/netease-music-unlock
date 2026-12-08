@@ -193,16 +193,136 @@
     }
   }
 
+  // ---------------------------------------------------------------- 完整下载
+  // 流程：ping 本机接口 → 没开就用 musicdl:// 把它拉起来（静默）→
+  //       等接口就绪 → 认领/创建任务 → 轮询进度显示在页面右下角。
+
+  let bridgeAlive = null;          // null=未知, true/false
+
+  async function refreshBridge() {
+    const r = await send({ type: 'bridge-ping' });
+    bridgeAlive = !!(r && r.ok && r.data);
+    return bridgeAlive;
+  }
+  refreshBridge();
+  setInterval(refreshBridge, 25000);
+
+  /** 用自定义协议把桌面版拉起来。必须同步调用，否则会丢掉用户手势。 */
+  function launchDownloader(id) {
+    const url = `musicdl://download?id=${encodeURIComponent(id)}&silent=1`;
+    let w = null;
+    try {
+      w = window.open(url, '_blank');
+    } catch (e) { /* 被拦就算了 */ }
+    // 弹出来的空窗口很快关掉
+    setTimeout(() => {
+      try { if (w && !w.closed) w.close(); } catch (e) { /* 忽略 */ }
+    }, 2500);
+  }
+
+  function sleep(ms) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
+
+  // ---- 右下角进度卡片
+  let jobCard = null;
+
+  function ensureJobCard() {
+    if (jobCard && document.documentElement.contains(jobCard.el)) return jobCard;
+    const el = document.createElement('div');
+    el.className = 'ntm-job';
+    el.innerHTML = [
+      '<div class="ntm-job-head">',
+      '  <span class="ntm-job-mark">✦</span>',
+      '  <span class="ntm-job-title">完整下载</span>',
+      '  <button class="ntm-job-x" title="收起">✕</button>',
+      '</div>',
+      '<div class="ntm-job-stage">准备中…</div>',
+      '<div class="ntm-job-bar"><div class="ntm-job-fill"></div></div>',
+      '<div class="ntm-job-meta"></div>',
+    ].join('');
+    el.querySelector('.ntm-job-x').addEventListener('click', () => el.remove());
+    document.documentElement.appendChild(el);
+    jobCard = {
+      el,
+      title: el.querySelector('.ntm-job-title'),
+      stage: el.querySelector('.ntm-job-stage'),
+      fill: el.querySelector('.ntm-job-fill'),
+      meta: el.querySelector('.ntm-job-meta'),
+    };
+    return jobCard;
+  }
+
+  function updateJobCard(job) {
+    const c = ensureJobCard();
+    if (job.title) c.title.textContent = job.title;
+    c.stage.textContent = job.stage || (job.status === 'done' ? '完成' : '进行中…');
+    const p = job.progress || {};
+    const pct = p.total ? Math.round((p.done * 100) / p.total) : 0;
+    c.fill.style.width = (job.status === 'done' ? 100 : pct) + '%';
+    const mb = (n) => (n / 1048576).toFixed(1);
+    if (job.status === 'done') {
+      c.el.classList.add('ntm-ok');
+      c.meta.textContent = '已完成';
+    } else if (job.status === 'error') {
+      c.el.classList.add('ntm-err');
+      const e = job.error || {};
+      const msg = e.message || e.error || '下载失败';
+      const hint = e.hint ? `　提示：${e.hint}` : '';
+      c.stage.textContent = msg;
+      c.meta.textContent = hint.trim();
+    } else {
+      c.meta.textContent = p.total
+        ? `${pct}%　${mb(p.done)} / ${mb(p.total)} MB`
+        : '…';
+    }
+  }
+
+  /** 轮询任务直到结束 */
+  async function watchJob(opts, title) {
+    const t0 = Date.now();
+    let known = null;
+    while (Date.now() - t0 < 15 * 60 * 1000) {
+      const r = await send({ type: 'bridge-job', jobId: opts.jobId, songId: opts.songId });
+      if (r && r.ok && r.data && r.data.job) {
+        const job = r.data.job;
+        if (title && !job.title) job.title = title;
+        known = job;
+        updateJobCard(job);
+        if (job.status === 'done') {
+          toast(`完整下载完成：${job.title || title || ''}`, 'ok');
+          setTimeout(() => { try { jobCard && jobCard.el.remove(); } catch (e) {} }, 6000);
+          return job;
+        }
+        if (job.status === 'error') {
+          const e = job.error || {};
+          toast('完整下载失败：' + (e.message || '未知原因'), 'err');
+          return job;
+        }
+      } else if (!r || !r.ok) {
+        updateJobCard({ status: 'error', stage: '和下载器失去联系',
+                        error: { message: (r && r.error) || '连接中断' } });
+        return null;
+      }
+      await sleep(1500);
+    }
+    updateJobCard({ status: 'error', stage: '等待超时', error: { message: '超过 15 分钟没有结果' } });
+    return known;
+  }
+
   /** 完整下载：把歌曲交给桌面版下载器，由它补全标签、封面、歌词 */
   async function doFullDownload(id, title, artist, btn) {
     if (!id) return;
     if (btn && btn.dataset.ntmBusy === '1') return;
+
+    // 关键：这一步必须是同步的，否则用户手势被 await 吃掉，协议就弹不出来
+    if (!bridgeAlive) launchDownloader(id);
+
     if (btn) {
       btn.dataset.ntmBusy = '1';
       btn.innerHTML = ICON_SPIN;
       btn.classList.add('ntm-on');
     }
-
     const restore = () => {
       if (btn) {
         btn.dataset.ntmBusy = '';
@@ -211,30 +331,58 @@
       }
     };
 
-    // 先探测下载器在不在
-    const ping = await send({ type: 'bridge-ping' });
-    if (!ping || !ping.ok || !ping.data) {
+    // 等接口起来（刚拉起的程序要几秒）
+    let up = false;
+    for (let i = 0; i < 16; i++) {
+      if (await refreshBridge()) { up = true; break; }
+      await sleep(800);
+    }
+    if (!up) {
       restore();
-      toast('完整下载需要桌面版下载器在运行：先打开「音乐下载器」，再点这个按钮', 'err');
+      toast('没能连上桌面版下载器。请确认已安装并允许打开「音乐下载器」，然后重试', 'err');
       return;
     }
 
-    const r = await send({ type: 'bridge-download', id, title, artist });
-    if (r && r.ok) {
-      if (btn) {
-        btn.innerHTML = ICON_DONE;
-        btn.classList.add('ntm-ok');
-        setTimeout(() => {
-          btn.dataset.ntmBusy = '';
-          btn.classList.remove('ntm-ok');
-          btn.innerHTML = ICON_FULL;
-        }, 3000);
+    updateJobCard({ title: title || id, stage: '正在创建任务…', progress: {} });
+
+    // 程序是被协议拉起来的，任务可能已经自动开始了，先认领
+    let jobId = null;
+    for (let i = 0; i < 10; i++) {
+      const r = await send({ type: 'bridge-job', songId: id });
+      if (r && r.ok && r.data && r.data.job) {
+        jobId = r.data.job.jobId;
+        break;
       }
-      toast(`已交给下载器：${title || id}（无损 + 标签 + 封面 + 歌词）`, 'ok');
-    } else {
-      restore();
-      toast('完整下载失败：' + ((r && r.error) || '下载器没有响应'), 'err');
+      await sleep(700);
     }
+
+    // 没认领到就主动创建
+    if (!jobId) {
+      const r = await send({ type: 'bridge-download', id, title, artist });
+      if (r && r.ok && r.data && r.data.jobId) {
+        jobId = r.data.jobId;
+      } else {
+        restore();
+        const msg = (r && r.error) || '下载器没有响应';
+        updateJobCard({ status: 'error', stage: '启动失败', error: { message: msg } });
+        toast('完整下载失败：' + msg, 'err');
+        return;
+      }
+    }
+
+    if (btn) {
+      btn.innerHTML = ICON_DONE;
+      btn.classList.add('ntm-ok');
+      setTimeout(() => {
+        btn.dataset.ntmBusy = '';
+        btn.classList.remove('ntm-ok');
+        btn.innerHTML = ICON_FULL;
+      }, 3000);
+    }
+    toast(`已交给下载器：${title || id}，进度见右下角`, 'ok');
+
+    await watchJob({ jobId, songId: id }, title);
+    restore();
   }
 
   // ---------------------------------------------------------------- 迷你播放器
