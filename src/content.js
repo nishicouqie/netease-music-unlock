@@ -209,7 +209,10 @@
 
   /** 用自定义协议把桌面版拉起来。必须同步调用，否则会丢掉用户手势。 */
   function launchDownloader(id) {
-    const url = `musicdl://download?id=${encodeURIComponent(id)}&silent=1`;
+    let url = `musicdl://download?id=${encodeURIComponent(id)}&silent=1`;
+    // 把用户在设置里指定的目录一起带过去，程序起来后先应用再下载
+    const dir = cfg && cfg.dlOutDir;
+    if (dir) url += '&dir=' + encodeURIComponent(dir);
     let w = null;
     try {
       w = window.open(url, '_blank');

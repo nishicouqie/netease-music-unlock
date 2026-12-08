@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
   showPlayButton: true,
   showDownloadButton: true,
   showFullDownload: true,   // 「完整下载」按钮（需要桌面版下载器在运行）
+  dlOutDir: '',             // 完整下载的保存目录（绝对路径，下载器那边生效）
 };
 
 // id -> { url, format, size, br, at }
@@ -494,6 +495,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
         case 'bridge-download': {
           try {
+            // 用户在扩展里设的目录优先，先推给下载器再下
+            const cfg = await getSettings();
+            if (cfg.dlOutDir) {
+              try {
+                await bridgeSetConfig({ outputDir: cfg.dlOutDir });
+              } catch (e) { /* 设不上就算了，别影响下载 */ }
+            }
             const out = await bridgeDownload({
               id: msg.id,
               title: msg.title || '',

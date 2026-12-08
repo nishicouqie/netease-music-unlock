@@ -86,30 +86,45 @@ function send(msg) {
 
 let dlDirBound = false;
 
+function bindDlDir() {
+  if (dlDirBound) return;
+  dlDirBound = true;
+  const el = $('dlOutDir');
+  let timer = null;
+  el.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(saveDlDir, 900);
+  });
+  el.addEventListener('blur', saveDlDir);
+}
+
+/**
+ * 这个目录属于桌面版下载器，但设置项不该依赖它开没开。
+ * 做法：值永远存在扩展本地，改了立刻记住；下载器在线时顺手推过去，
+ * 不在线就等它下次起来（完整下载开始前会自动应用）。
+ */
 async function loadDownloaderConfig() {
   const el = $('dlOutDir');
   const hint = $('dlHint');
+
+  // 先填本地记住的值，保证任何时候都能编辑
+  const st = await chrome.storage.sync.get({ dlOutDir: '' });
+  el.value = st.dlOutDir || '';
+  el.disabled = false;
+  bindDlDir();
+
+  // 下载器在线就用它的实际值覆盖（那个才是真正生效的）
   const r = await send({ type: 'bridge-config' });
   if (r && r.ok && r.data && r.data.config) {
-    el.value = r.data.config.outputDir || '';
-    el.placeholder = '';
-    el.disabled = false;
+    const cur = r.data.config.outputDir || '';
+    if (cur) {
+      el.value = cur;
+      await chrome.storage.sync.set({ dlOutDir: cur });
+    }
     hint.textContent = '已连接下载器';
     hint.className = 'hint ok';
-    if (!dlDirBound) {
-      dlDirBound = true;
-      let timer = null;
-      el.addEventListener('input', () => {
-        clearTimeout(timer);
-        timer = setTimeout(saveDlDir, 900);
-      });
-      el.addEventListener('blur', saveDlDir);
-    }
   } else {
-    el.value = '';
-    el.placeholder = '下载器未运行（点一次 ✦ 完整会自动启动）';
-    el.disabled = true;
-    hint.textContent = '未连接';
+    hint.textContent = el.value ? '下载器未运行，下次启动时自动应用' : '下载器未运行';
     hint.className = 'hint dim';
   }
 }
@@ -119,17 +134,21 @@ async function saveDlDir() {
   const hint = $('dlHint');
   const v = (el.value || '').trim();
   if (!v) return;
+
+  // 先记住，这一步跟下载器在不在没关系
+  await chrome.storage.sync.set({ dlOutDir: v });
+
   const r = await send({ type: 'bridge-set-config', patch: { outputDir: v } });
   if (r && r.ok) {
-    hint.textContent = '已保存';
+    hint.textContent = '已保存并生效';
     hint.className = 'hint ok';
     setTimeout(() => {
       hint.textContent = '已连接下载器';
       hint.className = 'hint ok';
     }, 1800);
   } else {
-    hint.textContent = '保存失败：' + ((r && r.error) || '未知原因');
-    hint.className = 'hint err';
+    hint.textContent = '已记住，下载器启动后自动应用';
+    hint.className = 'hint dim';
   }
 }
 
@@ -137,7 +156,7 @@ $('dlOpenFolder').addEventListener('click', async () => {
   const hint = $('dlHint');
   const r = await send({ type: 'bridge-open-folder' });
   if (!r || !r.ok) {
-    hint.textContent = (r && r.error) || '打开失败';
+    hint.textContent = (r && r.error) || '下载器没运行，打不开';
     hint.className = 'hint err';
   }
 });
