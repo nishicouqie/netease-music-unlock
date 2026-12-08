@@ -309,33 +309,58 @@ async function bridgeOpenFolder() {
  * 没有「打开指定子目录」的接口。所以先从下载记录里找一个落在该子目录下的文件，
  * 用 show(id) 定位过去；找不到才退回根目录。
  */
+/** 取文件所在目录（Windows 反斜杠风格） */
+function dirOf(p) {
+  const s = String(p || '').replace(/\//g, "\\");
+  const i = s.lastIndexOf("\\");
+  return i > 0 ? s.slice(0, i) : "";
+}
+
+/**
+ * 打开音频下载所在的文件夹。
+ *
+ * 浏览器没有「打开指定文件夹」的接口，所以按可靠性依次：
+ *   1) 子目录里有**还在**的文件  → show(id)，不需要任何外部程序
+ *   2) 只有**已删除**的记录      → 从 filename 推出绝对路径，交给系统打开
+ *   3) 一条记录都没有            → 只能打开下载根目录
+ */
 async function openAudioFolder() {
   const cfg = await getSettings();
   const dir = safeDir(cfg.subdir);
-  const want = '/' + dir.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '') + '/';
+  const want = "/" + dir.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "") + "/";
+
+  let folder = "";
+  let liveId = null;
 
   try {
     const items = await chrome.downloads.search({
-      limit: 500,
-      orderBy: ['-startTime'],
+      limit: 1000,
+      orderBy: ["-startTime"],
     });
-    // 关键：必须 exists 为真。文件被删掉后 show(id) 会静默失败，
-    // 表现为「点了没反应」。
-    const hit = (items || []).find((d) => {
-      if (d.exists === false) return false;
-      const f = String(d.filename || '').replace(/\\/g, '/');
-      return f.indexOf(want) >= 0;
-    });
-    if (hit) {
-      chrome.downloads.show(hit.id);
-      return { ok: true, via: 'file', file: hit.filename };
+    for (const d of items || []) {
+      const f = String(d.filename || "").replace(/\\/g, "/");
+      if (f.indexOf(want) < 0) continue;
+      if (!folder) folder = dirOf(d.filename);
+      if (d.exists !== false) {        // 最近一条还在的文件即可
+        liveId = d.id;
+        break;
+      }
     }
   } catch (e) {
-    // 读不到记录就走下面的兜底
+    // 读不到记录就走兜底
+  }
+
+  if (liveId != null) {
+    chrome.downloads.show(liveId);
+    return { ok: true, via: "file" };
+  }
+  if (folder) {
+    // 文件删了但目录还在，让它交给系统打开
+    return { ok: true, via: "protocol", folder };
   }
 
   chrome.downloads.showDefaultFolder();
-  return { ok: true, via: 'root', dir };
+  return { ok: true, via: "root", dir };
 }
 
 // ---------------------------------------------------------------- 元数据

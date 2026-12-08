@@ -526,13 +526,6 @@
     });
   }
 
-  function playFromQueue(offset) {
-    if (!player.queue.length) return;
-    player.idx = (player.idx + offset + player.queue.length) % player.queue.length;
-    const s = player.queue[player.idx];
-    playSong(s.id, s.title, s.artist);
-  }
-
   function nextTrack() {
     if (!player.queue.length) return;
     if (player.idx < 0) { player.idx = 0; } else { player.idx++; }

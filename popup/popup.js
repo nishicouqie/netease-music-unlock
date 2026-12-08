@@ -254,19 +254,31 @@ $('openFolder').addEventListener('click', async () => {
   const hint = $('dirHint');
   const old = hint.textContent;
   const r = await send({ type: 'open-audio-folder' });
-  if (r && r.ok && r.data) {
-    if (r.data.via === 'root') {
-      hint.textContent = '这个文件夹还是空的，已打开下载根目录';
-      hint.className = 'hint err';
-    } else {
-      hint.textContent = '已打开';
-      hint.className = 'hint ok';
+  const done = (msg, cls) => {
+    hint.textContent = msg;
+    hint.className = 'hint ' + cls;
+    setTimeout(() => { hint.textContent = old; hint.className = 'hint'; }, 5000);
+  };
+
+  if (!r || !r.ok || !r.data) {
+    done('打开失败：' + ((r && r.error) || '未知原因'), 'err');
+    return;
+  }
+
+  const d = r.data;
+  if (d.via === 'file') {
+    done('已打开', 'ok');
+  } else if (d.via === 'protocol' && d.folder) {
+    // 文件夹里没有还在的文件，但目录路径是已知的，交给系统打开
+    try {
+      window.open('musicdl://openfolder?path=' + encodeURIComponent(d.folder), '_blank');
+      done('已打开', 'ok');
+    } catch (e) {
+      done('打不开这个目录', 'err');
     }
   } else {
-    hint.textContent = '打开失败：' + ((r && r.error) || '未知原因');
-    hint.className = 'hint err';
+    done('还没有下载记录，已打开下载根目录', 'err');
   }
-  setTimeout(() => { hint.textContent = old; hint.className = 'hint'; }, 6000);
 });
 
 // ---------------------------------------------------------------- 启动

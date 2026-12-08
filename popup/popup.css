@@ -171,36 +171,6 @@ body {
 .star-txt b { font-size: 12.5px; font-weight: 500; color: #ffd7d7; }
 .star-txt i { font-style: normal; font-size: 10.5px; color: #8a7d7d; }
 
-.star-btns {
-  display: flex;
-  gap: 8px;
-}
-
-.btn-star {
-  flex: 1 1 0;
-  padding: 6px 10px;
-  border-radius: 7px;
-  background: #c20c0c;
-  color: #fff;
-  text-decoration: none;
-  font-size: 12px;
-  white-space: nowrap;
-  text-align: center;
-  transition: filter 0.15s, background 0.15s;
-}
-
-.btn-star:hover { filter: brightness(1.15); }
-
-.btn-star.ghost {
-  background: rgba(255, 255, 255, 0.09);
-  color: #ddd;
-}
-
-.btn-star.ghost:hover {
-  background: rgba(255, 255, 255, 0.16);
-  filter: none;
-}
-
 /* 页脚 */
 .ft {
   display: flex;
