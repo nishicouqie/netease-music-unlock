@@ -433,3 +433,39 @@ body {
   color: #c20c0c;
   font-size: 13px;
 }
+
+/* ============================================================ 分区标题 */
+.group-hd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 0 7px;
+  border-bottom: 1px solid #2b2b2b;
+  margin-bottom: 2px;
+}
+
+.group-hd b {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.gh-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.gh-dot.dl { background: #cfcfcf; }
+.gh-dot.full { background: #c20c0c; }
+
+.hint.ok { color: #47c974; }
+.hint.dim { color: #6f6f6f; }
+.hint.err { color: #e05a5a; }
+
+.inp:disabled {
+  background: #1f1f1f;
+  color: #6a6a6a;
+  cursor: not-allowed;
+}

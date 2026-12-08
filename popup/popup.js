@@ -57,7 +57,7 @@ TEXTS.forEach((k) => {
       .replace(/\/{2,}/g, '/')
       .replace(/^\/+|\/+$/g, '')
       .trim();
-    if (!v) v = '音乐下载';
+    if (!v) v = '网易云插件下载';
     save({ [k]: v });
     el.value = v;
     updateDirHint();
@@ -65,9 +65,82 @@ TEXTS.forEach((k) => {
 });
 
 function updateDirHint() {
-  const v = ($('subdir') && $('subdir').value) || '音乐下载';
+  const v = ($('subdir') && $('subdir').value) || '网易云插件下载';
   $('dirHint').textContent = `下载/${v}/`;
 }
+
+// ---------------------------------------------------------------- 完整下载的保存位置
+// 这个目录属于桌面版下载器，是绝对路径，通过本地接口读写。
+function send(msg) {
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage(msg, (r) => {
+        void chrome.runtime.lastError;
+        resolve(r || { ok: false, error: '没有响应' });
+      });
+    } catch (e) {
+      resolve({ ok: false, error: String(e) });
+    }
+  });
+}
+
+let dlDirBound = false;
+
+async function loadDownloaderConfig() {
+  const el = $('dlOutDir');
+  const hint = $('dlHint');
+  const r = await send({ type: 'bridge-config' });
+  if (r && r.ok && r.data && r.data.config) {
+    el.value = r.data.config.outputDir || '';
+    el.placeholder = '';
+    el.disabled = false;
+    hint.textContent = '已连接下载器';
+    hint.className = 'hint ok';
+    if (!dlDirBound) {
+      dlDirBound = true;
+      let timer = null;
+      el.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(saveDlDir, 900);
+      });
+      el.addEventListener('blur', saveDlDir);
+    }
+  } else {
+    el.value = '';
+    el.placeholder = '下载器未运行（点一次 ✦ 完整会自动启动）';
+    el.disabled = true;
+    hint.textContent = '未连接';
+    hint.className = 'hint dim';
+  }
+}
+
+async function saveDlDir() {
+  const el = $('dlOutDir');
+  const hint = $('dlHint');
+  const v = (el.value || '').trim();
+  if (!v) return;
+  const r = await send({ type: 'bridge-set-config', patch: { outputDir: v } });
+  if (r && r.ok) {
+    hint.textContent = '已保存';
+    hint.className = 'hint ok';
+    setTimeout(() => {
+      hint.textContent = '已连接下载器';
+      hint.className = 'hint ok';
+    }, 1800);
+  } else {
+    hint.textContent = '保存失败：' + ((r && r.error) || '未知原因');
+    hint.className = 'hint err';
+  }
+}
+
+$('dlOpenFolder').addEventListener('click', async () => {
+  const hint = $('dlHint');
+  const r = await send({ type: 'bridge-open-folder' });
+  if (!r || !r.ok) {
+    hint.textContent = (r && r.error) || '打开失败';
+    hint.className = 'hint err';
+  }
+});
 
 // ---------------------------------------------------------------- 状态
 async function refreshStatus() {
@@ -143,4 +216,5 @@ $('ver').textContent = 'v' + chrome.runtime.getManifest().version;
 load().then(() => {
   updateDirHint();
   refreshStatus();
+  loadDownloaderConfig();
 });

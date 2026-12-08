@@ -68,18 +68,37 @@
         <option value="128">128K MP3（最省流量）</option>
       </select>
     </div>
+  </section>
 
+  <section class="card">
+    <div class="group-hd">
+      <span class="gh-dot dl"></span><b>音频下载（⬇ 只用扩展）</b>
+    </div>
     <div class="row col">
       <span class="lb">
-        <b>保存文件夹</b>
-        <i>相对于浏览器的「下载」目录</i>
+        <i>浏览器只允许写在「下载」目录下，所以这里是相对路径</i>
       </span>
-      <input type="text" id="subdir" class="inp" placeholder="音乐下载" maxlength="60">
+      <input type="text" id="subdir" class="inp" placeholder="网易云插件下载" maxlength="60">
     </div>
-
     <div class="row actions">
-      <button id="openFolder" class="link">打开下载文件夹</button>
+      <button id="openFolder" class="link">打开这个文件夹</button>
       <span class="hint" id="dirHint"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="group-hd">
+      <span class="gh-dot full"></span><b>完整下载（✦ 走下载器）</b>
+    </div>
+    <div class="row col">
+      <span class="lb">
+        <i id="dlDirNote">由桌面版下载器保存，是<b>绝对路径</b>，可以直接改</i>
+      </span>
+      <input type="text" id="dlOutDir" class="inp" placeholder="下载器未运行" maxlength="200">
+    </div>
+    <div class="row actions">
+      <button id="dlOpenFolder" class="link">打开这个文件夹</button>
+      <span class="hint" id="dlHint">—</span>
     </div>
   </section>
 
@@ -132,6 +151,9 @@
       <p>把这首歌交给 <b>桌面版「音乐下载器」</b>，由它下载无损音源并写入
          <b>完整的 ID3/Vorbis 标签、封面、双语歌词</b>，还会生成时间轴歌词。
          效果和下载器自己搜歌下载完全一样。</p>
+      <p><b>保存位置不一样</b>：音频下载存在<b>浏览器下载目录</b>下的子文件夹里
+         （浏览器只允许这么写）；完整下载存在<b>下载器自己的输出目录</b>，
+         那是绝对路径，可以在下面的设置里直接改。</p>
     </div>
 
     <h3>怎么让完整下载可用</h3>

@@ -16,7 +16,7 @@ const DEFAULT_SETTINGS = {
   enabled: true,
   bypassLoginGate: true,
   quality: 'best',          // best | 320 | 128
-  subdir: '音乐下载',        // 相对浏览器默认下载目录
+  subdir: '网易云插件下载',  // 相对浏览器下载目录的路径（浏览器限制，只能是相对路径）
   saveLrc: false,           // 是否单独保存 .lrc，默认关
   showPlayButton: true,
   showDownloadButton: true,
@@ -264,6 +264,32 @@ async function bridgeJob(opts) {
   return res.json();
 }
 
+/** 读下载器自己的配置（主要是它那个输出目录） */
+async function bridgeConfig() {
+  const res = await fetch(`${BRIDGE}/config`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`下载器返回 ${res.status}`);
+  return res.json();
+}
+
+async function bridgeSetConfig(patch) {
+  const res = await fetch(`${BRIDGE}/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+    cache: 'no-store',
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || `下载器返回 ${res.status}`);
+  return j;
+}
+
+async function bridgeOpenFolder() {
+  const res = await fetch(`${BRIDGE}/open-folder`, { method: 'POST', cache: 'no-store' });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || `下载器返回 ${res.status}`);
+  return j;
+}
+
 // ---------------------------------------------------------------- 元数据
 /**
  * 按歌曲 ID 拿权威的歌名/歌手。
@@ -442,6 +468,30 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           }
           break;
         }
+        case 'bridge-config': {
+          try {
+            sendResponse({ ok: true, data: await bridgeConfig() });
+          } catch (e) {
+            sendResponse({ ok: false, error: String((e && e.message) || e) });
+          }
+          break;
+        }
+        case 'bridge-set-config': {
+          try {
+            sendResponse({ ok: true, data: await bridgeSetConfig(msg.patch || {}) });
+          } catch (e) {
+            sendResponse({ ok: false, error: String((e && e.message) || e) });
+          }
+          break;
+        }
+        case 'bridge-open-folder': {
+          try {
+            sendResponse({ ok: true, data: await bridgeOpenFolder() });
+          } catch (e) {
+            sendResponse({ ok: false, error: String((e && e.message) || e) });
+          }
+          break;
+        }
         case 'bridge-download': {
           try {
             const out = await bridgeDownload({
@@ -488,5 +538,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 chrome.runtime.onInstalled.addListener(async () => {
   const cur = await chrome.storage.sync.get(null);
   const merged = Object.assign({}, DEFAULT_SETTINGS, cur);
+  // 老版本的默认目录叫「音乐下载」，容易和桌面版的重名混淆，迁移一次
+  if (!cur.subdirMigrated) {
+    if (!cur.subdir || cur.subdir === '音乐下载') {
+      merged.subdir = '网易云插件下载';
+    }
+    merged.subdirMigrated = true;
+  }
   await chrome.storage.sync.set(merged);
 });
