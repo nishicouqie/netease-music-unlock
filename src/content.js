@@ -156,6 +156,8 @@
   const ICON_SPIN = `<svg viewBox="0 0 24 24" width="14" height="14" class="ntm-spin" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="34 18"/></svg>`;
   const ICON_DONE = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7"/></svg>`;
   const ICON_PLAY = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M9.2 5.4a1 1 0 0 1 1.5-.9l8 6.6a1 1 0 0 1 0 1.6l-8 6.6a1 1 0 0 1-1.5-.9V5.4Z"/></svg>`;
+  // 「完整下载」：下载箭头 + 右上角星标，表示走下载器补全标签
+  const ICON_FULL = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11 3.5a1 1 0 0 1 1 1v8.1l2.6-2.6a1 1 0 0 1 1.4 1.4l-4.3 4.3a1 1 0 0 1-1.4 0L6 11.4a1 1 0 1 1 1.4-1.4L10 12.6V4.5a1 1 0 0 1 1-1Z"/><path fill="currentColor" d="M5 17a1 1 0 0 1 1 1v1.2h12V18a1 1 0 1 1 2 0v1.4A1.6 1.6 0 0 1 18.4 21H5.6A1.6 1.6 0 0 1 4 19.4V18a1 1 0 0 1 1-1Z"/><path fill="currentColor" d="m18.6 3.2.75 1.6 1.65.2-1.2 1.16.3 1.64-1.5-.85-1.5.85.3-1.64-1.2-1.16 1.65-.2.75-1.6Z"/></svg>`;
 
   // ---------------------------------------------------------------- 下载动作
   async function doDownload(id, title, artist, btn) {
@@ -188,6 +190,50 @@
       toast(`开始下载：${d.filename}${mb ? '　' + mb : ''}`, 'ok');
     } else {
       toast('下载失败：' + ((r && r.error) || '音源不可用'), 'err');
+    }
+  }
+
+  /** 完整下载：把歌曲交给桌面版下载器，由它补全标签、封面、歌词 */
+  async function doFullDownload(id, title, artist, btn) {
+    if (!id) return;
+    if (btn && btn.dataset.ntmBusy === '1') return;
+    if (btn) {
+      btn.dataset.ntmBusy = '1';
+      btn.innerHTML = ICON_SPIN;
+      btn.classList.add('ntm-on');
+    }
+
+    const restore = () => {
+      if (btn) {
+        btn.dataset.ntmBusy = '';
+        btn.classList.remove('ntm-on');
+        btn.innerHTML = ICON_FULL;
+      }
+    };
+
+    // 先探测下载器在不在
+    const ping = await send({ type: 'bridge-ping' });
+    if (!ping || !ping.ok || !ping.data) {
+      restore();
+      toast('完整下载需要桌面版下载器在运行：先打开「音乐下载器」，再点这个按钮', 'err');
+      return;
+    }
+
+    const r = await send({ type: 'bridge-download', id, title, artist });
+    if (r && r.ok) {
+      if (btn) {
+        btn.innerHTML = ICON_DONE;
+        btn.classList.add('ntm-ok');
+        setTimeout(() => {
+          btn.dataset.ntmBusy = '';
+          btn.classList.remove('ntm-ok');
+          btn.innerHTML = ICON_FULL;
+        }, 3000);
+      }
+      toast(`已交给下载器：${title || id}（无损 + 标签 + 封面 + 歌词）`, 'ok');
+    } else {
+      restore();
+      toast('完整下载失败：' + ((r && r.error) || '下载器没有响应'), 'err');
     }
   }
 
@@ -395,8 +441,12 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'ntm-btn ntm-btn-' + kind;
-    b.innerHTML = kind === 'play' ? ICON_PLAY : ICON_DL;
-    b.title = kind === 'play' ? '用扩展在线播放' : '用扩展下载这首歌';
+    b.innerHTML = kind === 'play' ? ICON_PLAY
+                : kind === 'full' ? ICON_FULL
+                : ICON_DL;
+    b.title = kind === 'play' ? '在线播放'
+            : kind === 'full' ? '完整下载：交给桌面版下载器，补全标签/封面/歌词'
+            : '下载音频文件';
     b.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -448,6 +498,11 @@
       const btn = mkBtn('dl', (b) => doDownload(info.id, info.title, info.artist, b));
       btn.classList.add('ntm-in-cell');
       cell.appendChild(btn);
+      if (cfg.showFullDownload !== false) {
+        const fb = mkBtn('full', (b) => doFullDownload(info.id, info.title, info.artist, b));
+        fb.classList.add('ntm-in-cell');
+        cell.appendChild(fb);
+      }
       row.dataset.ntmDone = '1';
     });
   }
@@ -502,8 +557,15 @@
     const btn = mkBtn('dl', (b) =>
       doDownload(id, (title || '').trim(), artist, b));
     btn.classList.add('ntm-in-bar');
-    btn.appendChild(document.createTextNode(' 下载'));
+    btn.appendChild(document.createTextNode(' 音频'));
     bar.appendChild(btn);
+    if (cfg.showFullDownload !== false) {
+      const fb = mkBtn('full', (b) =>
+        doFullDownload(id, (title || '').trim(), artist, b));
+      fb.classList.add('ntm-in-bar');
+      fb.appendChild(document.createTextNode(' 完整'));
+      bar.appendChild(fb);
+    }
     bar.dataset.ntmDone = '1';
   }
 
@@ -520,6 +582,11 @@
     const btn = mkBtn('dl', (b) => doDownload(id, title, '', b));
     btn.classList.add('ntm-in-bar');
     bar.appendChild(btn);
+    if (cfg.showFullDownload !== false) {
+      const fb = mkBtn('full', (b) => doFullDownload(id, title, '', b));
+      fb.classList.add('ntm-in-bar');
+      bar.appendChild(fb);
+    }
     bar.dataset.ntmDone = '1';
   }
 

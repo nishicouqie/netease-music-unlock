@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "网易云音乐 · 解锁 + 下载",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "在网页版网易云音乐直接播放 VIP 歌曲，并给每首歌加上下载按钮。音源走 Meting 镜像，无需账号。",
   "minimum_chrome_version": "111",
 
@@ -16,7 +16,8 @@
     "https://api.qijieya.cn/*",
     "https://search.kuwo.cn/*",
     "https://antiserver.kuwo.cn/*",
-    "https://*.kuwo.cn/*"
+    "https://*.kuwo.cn/*",
+    "http://127.0.0.1:8765/*"
   ],
 
   "background": {

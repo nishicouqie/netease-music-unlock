@@ -14,6 +14,7 @@
       <h1>网易云音乐 · 解锁 + 下载</h1>
       <p id="status" class="status">正在读取设置…</p>
     </div>
+    <button id="helpOpen" class="icon-btn" title="使用说明">?</button>
   </header>
 
   <section class="card">
@@ -36,9 +37,17 @@
     <label class="row toggle">
       <span class="lb">
         <b>显示下载按钮</b>
-        <i>歌单、搜索结果、播放条上都会出现</i>
+        <i>音频下载 + 完整下载</i>
       </span>
       <input type="checkbox" id="showDownloadButton" class="sw">
+    </label>
+
+    <label class="row toggle">
+      <span class="lb">
+        <b>完整下载按钮</b>
+        <i>需要桌面版下载器在运行</i>
+      </span>
+      <input type="checkbox" id="showFullDownload" class="sw">
     </label>
 
     <label class="row toggle">
@@ -79,18 +88,86 @@
       <b>如果喜欢，就给我一个 star 吧~ ❤</b>
       <i>你的星星是继续更新的动力</i>
     </div>
-    <div class="star-btns">
-      <a id="ghExt" class="btn-star" target="_blank" rel="noopener" title="本扩展的仓库">扩展</a>
-      <a id="ghDl" class="btn-star ghost" target="_blank" rel="noopener" title="桌面版 / 安卓版下载器的仓库">下载器</a>
+    <div class="repos">
+      <a id="ghExt" class="repo" href="https://github.com/nishicouqie/netease-music-unlock"
+         target="_blank" rel="noopener">
+        <span class="rp-tag">GitHub 仓库</span>
+        <span class="rp-name">扩展源码</span>
+        <span class="rp-sub">nishicouqie/netease-music-unlock</span>
+      </a>
+      <a id="ghDl" class="repo" href="https://github.com/nishicouqie/music-downloader"
+         target="_blank" rel="noopener">
+        <span class="rp-tag">GitHub 仓库</span>
+        <span class="rp-name">下载器源码</span>
+        <span class="rp-sub">nishicouqie/music-downloader</span>
+      </a>
     </div>
   </section>
 
   <footer class="ft">
     <span id="ver"></span>
-    <span>音源：Meting 镜像 · 酷我</span>
+    <button id="helpOpen2" class="link">使用说明</button>
   </footer>
 
 </div>
+
+<!-- 使用说明浮层 -->
+<div id="help" class="help-panel">
+  <div class="help-head">
+    <b>使用说明</b>
+    <button id="helpClose" class="icon-btn" title="关闭">✕</button>
+  </div>
+  <div class="help-body">
+
+    <h3>两种下载方式的区别</h3>
+
+    <div class="help-item">
+      <span class="hi-title"><i class="dot dl"></i>音频下载（⬇ 图标）</span>
+      <p>直接把 <b>mp3 / flac 文件</b>存到本地，由扩展自己完成，<b>不需要任何其他软件</b>。
+         最快，但文件里没有标签信息——播放器可能认不出歌手、专辑和封面。</p>
+    </div>
+
+    <div class="help-item">
+      <span class="hi-title"><i class="dot full"></i>完整下载（✦ 图标）</span>
+      <p>把这首歌交给 <b>桌面版「音乐下载器」</b>，由它下载无损音源并写入
+         <b>完整的 ID3/Vorbis 标签、封面、双语歌词</b>，还会生成时间轴歌词。
+         效果和下载器自己搜歌下载完全一样。</p>
+    </div>
+
+    <h3>怎么让完整下载可用</h3>
+    <ol class="help-steps">
+      <li>去 <a href="https://github.com/nishicouqie/music-downloader" target="_blank"
+             rel="noopener">music-downloader</a> 下载桌面版（Windows）</li>
+      <li>运行 <code>音乐下载器.exe</code>。它启动时会开一个<b>只监听本机</b>的小接口
+          （<code>127.0.0.1:8765</code>），不接受外部访问</li>
+      <li>回到网易云页面，点歌曲旁边的 <b>✦ 完整</b> 按钮即可</li>
+    </ol>
+    <p class="help-note">下载器没开时点完整下载，会提示你先启动它——不会静默失败。</p>
+
+    <h3>按钮含义</h3>
+    <table class="help-tbl">
+      <tr><td>▶</td><td>在线播放（扩展自带播放器）</td></tr>
+      <tr><td>⬇</td><td>音频下载（只用扩展）</td></tr>
+      <tr><td>✦</td><td>完整下载（需要下载器）</td></tr>
+    </table>
+
+    <h3>安装 / 更新</h3>
+    <ol class="help-steps">
+      <li>下载最新 zip 并解压到固定文件夹</li>
+      <li>打开 <code>edge://extensions/</code>，开启「开发人员模式」</li>
+      <li>点「加载解压缩的扩展」，选中解压出的文件夹</li>
+      <li>更新时：覆盖文件夹内容 → 在扩展卡片上点刷新 ↻ → 刷新音乐页面</li>
+    </ol>
+
+    <h3>常见问题</h3>
+    <p><b>按钮不出现？</b>刷新页面；仍不行就在 <code>edge://extensions/</code> 里点扩展的刷新按钮。</p>
+    <p><b>提示音源不可用？</b>部分作品（如周杰伦）在可用音源里已版权下架。
+       扩展宁可失败也不会给你下翻唱或 KTV 伴奏。</p>
+    <p><b>播放没声音？</b>浏览器可能拦了自动播放，点一下播放条上的 ▶。</p>
+
+  </div>
+</div>
+
 <script src="popup.js"></script>
 </body>
 </html>

@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS = {
   saveLrc: false,           // 是否单独保存 .lrc，默认关
   showPlayButton: true,
   showDownloadButton: true,
+  showFullDownload: true,   // 「完整下载」按钮（需要桌面版下载器在运行）
 };
 
 // id -> { url, format, size, br, at }
@@ -221,6 +222,88 @@ function dataUrl(text, mime) {
   return `data:${mime};base64,${b64utf8(text)}`;
 }
 
+// ---------------------------------------------------------------- 与桌面下载器联动
+// 桌面版启动时会在 127.0.0.1:8765 上开一个只监听本机的小接口，
+// 扩展把歌曲 ID 递过去，由下载器完成「无损 + 标签 + 封面 + 歌词」的完整下载。
+const BRIDGE = 'http://127.0.0.1:8765';
+
+async function bridgePing(timeout = 1200) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const res = await fetch(`${BRIDGE}/ping`, { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const j = await res.json();
+    return j && j.ok ? j : null;
+  } catch (e) {
+    clearTimeout(timer);
+    return null;
+  }
+}
+
+async function bridgeDownload(payload) {
+  const res = await fetch(`${BRIDGE}/download`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`下载器返回 ${res.status}`);
+  return res.json();
+}
+
+// ---------------------------------------------------------------- 元数据
+/**
+ * 按歌曲 ID 拿权威的歌名/歌手。
+ * 页面 DOM 有反爬诱饵、有 iframe、还可能翻页，抓来的名字不可靠；
+ * 直接用网易自己的接口查最稳，文件名不会出错。
+ */
+async function songMeta(id) {
+  try {
+    const u = `https://music.163.com/api/song/detail?ids=%5B${encodeURIComponent(id)}%5D`;
+    const res = await fetch(u, {
+      credentials: 'omit',
+      headers: { Referer: 'https://music.163.com/' },
+      cache: 'no-store',
+    });
+    const j = await res.json();
+    const s = (j.songs || [])[0];
+    if (!s) return null;
+    const artists = (s.artists || []).map((a) => a.name).filter(Boolean).join('/');
+    return { name: s.name || '', artist: artists, album: (s.album || {}).name || '' };
+  } catch (e) {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------- 文件名
+// chrome.downloads.download() 的 filename 参数实测会被忽略（会退回 URL 的哈希名），
+// 所以改用 onDeterminingFilename 事件来指定——这是唯一保证生效的机制。
+const nameByUrl = new Map();
+
+if (chrome.downloads && chrome.downloads.onDeterminingFilename) {
+  chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+    let want = nameByUrl.get(item.url) || nameByUrl.get(item.finalUrl);
+    if (!want) {
+      // 模糊匹配：同一文件的不同 URL 变体（带参数、跳转后）
+      for (const [u, n] of nameByUrl) {
+        if (item.url && u && (item.url.startsWith(u) || u.startsWith(item.url))) {
+          want = n;
+          break;
+        }
+      }
+    }
+    if (want) {
+      nameByUrl.delete(item.url);
+      suggest({ filename: want, conflictAction: 'uniquify' });
+      return true;
+    }
+    suggest();
+    return true;
+  });
+}
+
 // ---------------------------------------------------------------- 下载
 
 function safeName(s) {
@@ -246,40 +329,57 @@ function safeDir(s) {
   return out || '音乐下载';
 }
 
-async function startDownload({ id, title, artist, album }) {
+/** 下载一个 URL 并强制用给定的文件名 */
+async function downloadAs(url, filename) {
+  nameByUrl.set(url, filename);
+  try {
+    const id = await chrome.downloads.download({
+      url,
+      filename,
+      conflictAction: 'uniquify',
+      saveAs: false,
+    });
+    return id;
+  } catch (e) {
+    nameByUrl.delete(url);
+    throw e;
+  }
+}
+
+async function startDownload({ id, title, artist, kind }) {
   const cfg = await getSettings();
   const r = await resolve(id, cfg.quality, title, artist);
   if (!r) {
     throw new Error('这首歌的音源都不可用（可能已版权下架，或只能匹配到翻唱/伴奏，已拒绝）');
   }
 
-  const base = safeName(`${artist || ''} - ${title || id}`.replace(/^ - /, ''));
+  // 优先用接口返回的权威名字，拿不到才退回页面抓的
+  const meta = await songMeta(id);
+  const finalTitle = (meta && meta.name) || title || id;
+  const finalArtist = (meta && meta.artist) || artist || '';
+
+  const base = safeName(finalArtist ? `${finalArtist} - ${finalTitle}` : finalTitle);
   const dir = safeDir(cfg.subdir);
   const filename = `${dir}/${base}.${r.format}`;
 
-  const downloadId = await chrome.downloads.download({
-    url: r.url,
-    filename,
-    conflictAction: 'uniquify',
-    saveAs: false,
-  });
+  const downloadId = await downloadAs(r.url, filename);
 
   let lrcId = null;
   if (cfg.saveLrc) {
     try {
       const lrc = await fetchLyric(id);
       if (lrc.trim()) {
-        lrcId = await chrome.downloads.download({
-          url: dataUrl(lrc, 'text/plain;charset=utf-8'),
-          filename: `${dir}/${base}.lrc`,
-          conflictAction: 'uniquify',
-          saveAs: false,
-        });
+        lrcId = await downloadAs(dataUrl(lrc, 'text/plain;charset=utf-8'),
+                                 `${dir}/${base}.lrc`);
       }
     } catch (e) { /* 歌词失败不影响音频 */ }
   }
 
-  return { downloadId, lrcId, filename, format: r.format, size: r.size, quality: r.quality };
+  return {
+    downloadId, lrcId, filename,
+    format: r.format, size: r.size, quality: r.quality,
+    title: finalTitle, artist: finalArtist,
+  };
 }
 
 // ---------------------------------------------------------------- 消息路由
@@ -317,6 +417,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case 'download': {
           const out = await startDownload(msg);
           sendResponse({ ok: true, data: out });
+          break;
+        }
+        case 'bridge-ping': {
+          sendResponse({ ok: true, data: await bridgePing() });
+          break;
+        }
+        case 'bridge-download': {
+          try {
+            const out = await bridgeDownload({
+              id: msg.id,
+              title: msg.title || '',
+              artist: msg.artist || '',
+            });
+            sendResponse({ ok: true, data: out || {} });
+          } catch (e) {
+            sendResponse({ ok: false, error: String((e && e.message) || e) });
+          }
           break;
         }
         case 'lyric': {

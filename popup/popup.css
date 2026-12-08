@@ -209,3 +209,227 @@ body {
   color: #5f5f5f;
   padding: 2px 2px 0;
 }
+
+/* ============================================================ 仓库卡片 */
+.repos {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.repo {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.repo:hover {
+  background: rgba(194, 12, 12, 0.16);
+  border-color: rgba(194, 12, 12, 0.5);
+}
+
+.rp-tag {
+  display: block;
+  font-size: 9.5px;
+  color: #9a9a9a;
+  letter-spacing: 0.3px;
+  margin-bottom: 1px;
+}
+
+.rp-tag::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  background: #6e5494;
+}
+
+.rp-name {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.rp-sub {
+  display: block;
+  font-size: 10.5px;
+  color: #8a8a8a;
+  margin-top: 1px;
+}
+
+.rp-sub::after {
+  content: " ↗";
+  color: #c20c0c;
+}
+
+/* ============================================================ 小圆按钮 */
+.icon-btn {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid #3a3a3a;
+  background: #262626;
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.icon-btn:hover {
+  background: #c20c0c;
+  border-color: #c20c0c;
+  color: #fff;
+}
+
+.ft button.link { font-size: 10.5px; }
+
+/* ============================================================ 使用说明浮层 */
+.help-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  display: none;
+  flex-direction: column;
+  background: #1a1a1a;
+}
+
+.help-panel.show { display: flex; }
+
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-bottom: 1px solid #2e2e2e;
+  flex: 0 0 auto;
+}
+
+.help-head b { font-size: 13px; }
+
+.help-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 14px 18px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #cfcfcf;
+}
+
+.help-body h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  margin: 16px 0 7px;
+  padding-left: 8px;
+  border-left: 3px solid #c20c0c;
+}
+
+.help-body h3:first-child { margin-top: 2px; }
+
+.help-item {
+  background: #232323;
+  border: 1px solid #2e2e2e;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 7px;
+}
+
+.hi-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.dot.dl { background: #cfcfcf; }
+.dot.full { background: #c20c0c; }
+
+.help-item p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  color: #a8a8a8;
+  line-height: 1.6;
+}
+
+.help-item b { color: #e6e6e6; }
+
+.help-steps {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.help-steps li {
+  margin-bottom: 5px;
+  font-size: 11.5px;
+  color: #a8a8a8;
+}
+
+.help-steps b { color: #e6e6e6; }
+
+.help-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #7d7d7d;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+
+.help-body code {
+  background: #2b2b2b;
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-size: 10.5px;
+  color: #e0b0b0;
+  font-family: Consolas, monospace;
+}
+
+.help-body a {
+  color: #e05a5a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.help-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.help-tbl td {
+  padding: 5px 4px;
+  border-bottom: 1px solid #2b2b2b;
+  color: #a8a8a8;
+}
+
+.help-tbl td:first-child {
+  width: 30px;
+  text-align: center;
+  color: #c20c0c;
+  font-size: 13px;
+}

@@ -6,7 +6,7 @@ const REPOS = {
   dl: 'https://github.com/nishicouqie/music-downloader',
 };
 
-const FIELDS = ['enabled', 'bypassLoginGate', 'showDownloadButton', 'saveLrc'];
+const FIELDS = ['enabled', 'bypassLoginGate', 'showDownloadButton', 'showFullDownload', 'saveLrc'];
 const SELECTS = ['quality'];
 const TEXTS = ['subdir'];
 
@@ -101,6 +101,24 @@ async function refreshStatus() {
     el.className = 'status on';
   });
 }
+
+// ---------------------------------------------------------------- 使用说明
+function openHelp() {
+  $('help').classList.add('show');
+}
+function closeHelp() {
+  $('help').classList.remove('show');
+}
+
+$('helpOpen').addEventListener('click', openHelp);
+$('helpOpen2').addEventListener('click', openHelp);
+$('helpClose').addEventListener('click', closeHelp);
+$('help').addEventListener('click', (e) => {
+  if (e.target === $('help')) closeHelp();   // 点遮罩关闭
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeHelp();
+});
 
 // ---------------------------------------------------------------- GitHub
 function bindRepo(id, url) {
