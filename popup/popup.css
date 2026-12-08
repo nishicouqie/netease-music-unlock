@@ -1,0 +1,211 @@
+/* 设置弹窗样式 */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  width: 340px;
+  background: #1a1a1a;
+  color: #e6e6e6;
+  font: 13px/1.5 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+}
+
+.wrap { padding: 14px; }
+
+/* 头部 */
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #c20c0c, #8b0909);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex: 0 0 auto;
+}
+
+.hd-txt h1 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.status {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #8a8a8a;
+}
+
+.status.on { color: #47c974; }
+
+/* 卡片 */
+.card {
+  background: #232323;
+  border: 1px solid #2e2e2e;
+  border-radius: 10px;
+  padding: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #2b2b2b;
+}
+
+.row:last-child { border-bottom: none; }
+
+.row.col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+}
+
+.row.actions {
+  border-bottom: none;
+  padding-top: 4px;
+  padding-bottom: 8px;
+}
+
+.lb { display: flex; flex-direction: column; gap: 2px; }
+.lb b { font-weight: 500; font-size: 12.5px; }
+.lb i {
+  font-style: normal;
+  font-size: 11px;
+  color: #7d7d7d;
+  line-height: 1.4;
+}
+
+/* 开关 */
+.sw {
+  appearance: none;
+  width: 38px;
+  height: 21px;
+  border-radius: 11px;
+  background: #3a3a3a;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.18s;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.sw::after {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.18s;
+}
+
+.sw:checked { background: #c20c0c; }
+.sw:checked::after { transform: translateX(17px); }
+
+/* 输入控件 */
+.sel, .inp {
+  background: #1a1a1a;
+  border: 1px solid #383838;
+  border-radius: 7px;
+  color: #e6e6e6;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.sel { width: 152px; }
+.inp { width: 100%; }
+
+.sel:focus, .inp:focus { border-color: #c20c0c; }
+
+/* 按钮 */
+.link {
+  background: none;
+  border: none;
+  color: #9a9a9a;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link:hover { color: #c20c0c; }
+
+.hint {
+  font-size: 11px;
+  color: #6f6f6f;
+  margin-left: auto;
+  text-align: right;
+}
+
+/* star 卡片 */
+.card.star {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px 12px;
+  background: linear-gradient(135deg, #2a1e1e, #232323 60%);
+  border-color: #3a2a2a;
+}
+
+.star-txt { display: flex; flex-direction: column; gap: 2px; }
+.star-txt b { font-size: 12.5px; font-weight: 500; color: #ffd7d7; }
+.star-txt i { font-style: normal; font-size: 10.5px; color: #8a7d7d; }
+
+.star-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-star {
+  flex: 1 1 0;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #c20c0c;
+  color: #fff;
+  text-decoration: none;
+  font-size: 12px;
+  white-space: nowrap;
+  text-align: center;
+  transition: filter 0.15s, background 0.15s;
+}
+
+.btn-star:hover { filter: brightness(1.15); }
+
+.btn-star.ghost {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ddd;
+}
+
+.btn-star.ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+  filter: none;
+}
+
+/* 页脚 */
+.ft {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #5f5f5f;
+  padding: 2px 2px 0;
+}

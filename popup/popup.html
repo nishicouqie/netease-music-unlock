@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>网易云音乐 · 解锁 + 下载</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hd">
+    <div class="logo">♪</div>
+    <div class="hd-txt">
+      <h1>网易云音乐 · 解锁 + 下载</h1>
+      <p id="status" class="status">正在读取设置…</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <label class="row toggle">
+      <span class="lb">
+        <b>启用解锁</b>
+        <i>让网页版能播 VIP 歌曲</i>
+      </span>
+      <input type="checkbox" id="enabled" class="sw">
+    </label>
+
+    <label class="row toggle">
+      <span class="lb">
+        <b>绕过登录限制</b>
+        <i>未登录时也允许进入播放</i>
+      </span>
+      <input type="checkbox" id="bypassLoginGate" class="sw">
+    </label>
+
+    <label class="row toggle">
+      <span class="lb">
+        <b>显示下载按钮</b>
+        <i>歌单、搜索结果、播放条上都会出现</i>
+      </span>
+      <input type="checkbox" id="showDownloadButton" class="sw">
+    </label>
+
+    <label class="row toggle">
+      <span class="lb">
+        <b>单独保存歌词文件</b>
+        <i>在音频旁边生成同名 .lrc</i>
+      </span>
+      <input type="checkbox" id="saveLrc" class="sw">
+    </label>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <span class="lb"><b>音质</b></span>
+      <select id="quality" class="sel">
+        <option value="best">优先无损 FLAC</option>
+        <option value="320">320K MP3</option>
+        <option value="128">128K MP3（最省流量）</option>
+      </select>
+    </div>
+
+    <div class="row col">
+      <span class="lb">
+        <b>保存文件夹</b>
+        <i>相对于浏览器的「下载」目录</i>
+      </span>
+      <input type="text" id="subdir" class="inp" placeholder="音乐下载" maxlength="60">
+    </div>
+
+    <div class="row actions">
+      <button id="openFolder" class="link">打开下载文件夹</button>
+      <span class="hint" id="dirHint"></span>
+    </div>
+  </section>
+
+  <section class="card star">
+    <div class="star-txt">
+      <b>如果喜欢，就给我一个 star 吧~ ❤</b>
+      <i>你的星星是继续更新的动力</i>
+    </div>
+    <div class="star-btns">
+      <a id="ghExt" class="btn-star" target="_blank" rel="noopener" title="本扩展的仓库">扩展</a>
+      <a id="ghDl" class="btn-star ghost" target="_blank" rel="noopener" title="桌面版 / 安卓版下载器的仓库">下载器</a>
+    </div>
+  </section>
+
+  <footer class="ft">
+    <span id="ver"></span>
+    <span>音源：Meting 镜像 · 酷我</span>
+  </footer>
+
+</div>
+<script src="popup.js"></script>
+</body>
+</html>
