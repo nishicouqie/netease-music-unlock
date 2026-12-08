@@ -155,8 +155,34 @@ async function saveDlDir() {
 $('dlOpenFolder').addEventListener('click', async () => {
   const hint = $('dlHint');
   const r = await send({ type: 'bridge-open-folder' });
-  if (!r || !r.ok) {
-    hint.textContent = (r && r.error) || '下载器没运行，打不开';
+
+  if (r && r.ok) {
+    hint.textContent = '已打开';
+    hint.className = 'hint ok';
+    setTimeout(loadDownloaderConfig, 2000);
+    return;
+  }
+
+  // 没连上：大概率是下载器没开，试着用协议把它拉起来
+  hint.textContent = r && r.error ? r.error + '，正在启动…' : '正在启动下载器…';
+  hint.className = 'hint dim';
+  try {
+    window.open('musicdl://show', '_blank');
+  } catch (e) { /* 被拦就靠下面的提示 */ }
+
+  let up = false;
+  for (let i = 0; i < 12; i++) {
+    await new Promise((res) => setTimeout(res, 700));
+    const p = await send({ type: 'bridge-ping' });
+    if (p && p.ok && p.data) { up = true; break; }
+  }
+  if (up) {
+    const r2 = await send({ type: 'bridge-open-folder' });
+    hint.textContent = r2 && r2.ok ? '已打开' : '下载器起来了，但目录打不开';
+    hint.className = r2 && r2.ok ? 'hint ok' : 'hint err';
+    setTimeout(loadDownloaderConfig, 2000);
+  } else {
+    hint.textContent = '没启动成功，手动打开「音乐下载器」再试';
     hint.className = 'hint err';
   }
 });
@@ -231,15 +257,17 @@ $('openFolder').addEventListener('click', async () => {
   const r = await send({ type: 'open-audio-folder' });
   if (r && r.ok && r.data) {
     if (r.data.via === 'root') {
-      hint.textContent = '还没有下载记录，先打开下载根目录';
-      hint.className = 'hint dim';
-      setTimeout(() => { hint.textContent = old; hint.className = 'hint'; }, 4000);
+      hint.textContent = '这个文件夹还是空的，已打开下载根目录';
+      hint.className = 'hint err';
+    } else {
+      hint.textContent = '已打开';
+      hint.className = 'hint ok';
     }
   } else {
     hint.textContent = '打开失败：' + ((r && r.error) || '未知原因');
     hint.className = 'hint err';
-    setTimeout(() => { hint.textContent = old; hint.className = 'hint'; }, 3500);
   }
+  setTimeout(() => { hint.textContent = old; hint.className = 'hint'; }, 6000);
 });
 
 // ---------------------------------------------------------------- 启动

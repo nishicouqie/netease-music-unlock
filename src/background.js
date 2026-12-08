@@ -228,6 +228,16 @@ function dataUrl(text, mime) {
 // 扩展把歌曲 ID 递过去，由下载器完成「无损 + 标签 + 封面 + 歌词」的完整下载。
 const BRIDGE = 'http://127.0.0.1:8765';
 
+/** 把浏览器的原始网络错误翻译成人话 */
+function friendly(e) {
+  const s = String((e && e.message) || e || '');
+  if (/Failed to fetch|NetworkError|net::ERR|ERR_CONNECTION/i.test(s)) {
+    return '连不上下载器（它没在运行）';
+  }
+  if (/aborted|AbortError/i.test(s)) return '下载器没有及时响应';
+  return s || '未知错误';
+}
+
 async function bridgePing(timeout = 1200) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
@@ -492,14 +502,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           break;
         }
         case 'bridge-ping': {
-          sendResponse({ ok: true, data: await bridgePing() });
+          const alive = await bridgePing();
+          if (alive) {
+            // 顺手把用户在设置里指定的目录推过去，保证「改了就会生效」
+            try {
+              const c = await getSettings();
+              if (c.dlOutDir) await bridgeSetConfig({ outputDir: c.dlOutDir });
+            } catch (e) { /* 设不上不影响探活 */ }
+          }
+          sendResponse({ ok: true, data: alive });
           break;
         }
         case 'bridge-job': {
           try {
             sendResponse({ ok: true, data: await bridgeJob(msg) });
           } catch (e) {
-            sendResponse({ ok: false, error: String((e && e.message) || e) });
+            sendResponse({ ok: false, error: friendly(e) });
           }
           break;
         }
@@ -507,7 +525,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           try {
             sendResponse({ ok: true, data: await bridgeConfig() });
           } catch (e) {
-            sendResponse({ ok: false, error: String((e && e.message) || e) });
+            sendResponse({ ok: false, error: friendly(e) });
           }
           break;
         }
@@ -515,7 +533,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           try {
             sendResponse({ ok: true, data: await bridgeSetConfig(msg.patch || {}) });
           } catch (e) {
-            sendResponse({ ok: false, error: String((e && e.message) || e) });
+            sendResponse({ ok: false, error: friendly(e) });
           }
           break;
         }
@@ -523,7 +541,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           try {
             sendResponse({ ok: true, data: await bridgeOpenFolder() });
           } catch (e) {
-            sendResponse({ ok: false, error: String((e && e.message) || e) });
+            sendResponse({ ok: false, error: friendly(e) });
           }
           break;
         }
@@ -531,7 +549,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           try {
             sendResponse({ ok: true, data: await openAudioFolder() });
           } catch (e) {
-            sendResponse({ ok: false, error: String((e && e.message) || e) });
+            sendResponse({ ok: false, error: friendly(e) });
           }
           break;
         }
@@ -551,7 +569,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             });
             sendResponse({ ok: true, data: out || {} });
           } catch (e) {
-            sendResponse({ ok: false, error: String((e && e.message) || e) });
+            sendResponse({ ok: false, error: friendly(e) });
           }
           break;
         }
@@ -578,7 +596,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           sendResponse({ ok: false, error: 'unknown message' });
       }
     } catch (e) {
-      sendResponse({ ok: false, error: String((e && e.message) || e) });
+      sendResponse({ ok: false, error: friendly(e) });
     }
   })();
   return true;   // 保持消息通道，支持异步响应
